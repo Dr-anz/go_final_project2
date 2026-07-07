@@ -8,6 +8,16 @@ import (
 	"time"
 )
 
+type rawTask struct {
+	ID      string `json:"id"`
+	Date    string `json:"date"`
+	Title   string `json:"title"`
+	Comment string `json:"comment"`
+	Repeat  string `json:"repeat"`
+}
+
+const dateFormat = "20060102"
+
 func Init() {
 	http.HandleFunc("/api/nextdate", nextDateHandler)
 	http.HandleFunc("/api/task", taskHandler)
@@ -65,13 +75,6 @@ func handleGetTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func handlePutTask(w http.ResponseWriter, r *http.Request) {
-	type rawTask struct {
-		ID      string `json:"id"`
-		Date    string `json:"date"`
-		Title   string `json:"title"`
-		Comment string `json:"comment"`
-		Repeat  string `json:"repeat"`
-	}
 
 	var raw rawTask
 	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
@@ -94,8 +97,6 @@ func handlePutTask(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"error": "некорректный формат ID"})
 		return
 	}
-
-	const dateFormat = "20060102"
 
 	// ВАЖНО: Сначала проверяем формат даты.
 	// time.Parse вернёт ошибку, если дата в формате DD.MM.YYYY (например, 28.01.2024).

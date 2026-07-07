@@ -27,22 +27,24 @@ func Init(dbFile string) error {
 	_, err := os.Stat(dbFile)
 	install := os.IsNotExist(err)
 
-	var errOpen error
-	DB, errOpen = sql.Open("sqlite", dbFile)
-	if errOpen != nil {
-		return errOpen
+	DB, err = sql.Open("sqlite", dbFile)
+	if err != nil {
+		return err
 	}
 
 	if install {
-		_, execErr := DB.Exec(schema)
-		if execErr != nil {
-			return execErr
+		_, err = DB.Exec(schema)
+		if err != nil {
+			return err
 		}
 	}
+
 	return nil
 }
 
 // AddTask добавляет задачу в БД и возвращает ID новой записи
+// Размещена в пакете db, потому что напрямую работает с SQL-запросами
+// и соединением DB; структура Task используется как DTO для передачи данных
 func AddTask(task *Task) (int64, error) {
 	query := `INSERT INTO scheduler (date, title, comment, repeat) VALUES (?, ?, ?, ?)`
 	res, err := DB.Exec(query, task.Date, task.Title, task.Comment, task.Repeat)
@@ -70,6 +72,15 @@ func UpdateDate(id int64, newDate string) error {
 	}
 	if count == 0 {
 		return fmt.Errorf("задача с ID %d не найдена", id)
+	}
+	return nil
+}
+
+// Close закрывает соединение с базой данных
+// Вызывается в main.go через defer
+func Close() error {
+	if DB != nil {
+		return DB.Close()
 	}
 	return nil
 }

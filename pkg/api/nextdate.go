@@ -140,6 +140,12 @@ func checkDate(task *db.Task, now time.Time) error {
 }
 
 func nextDateHandler(w http.ResponseWriter, r *http.Request) {
+	// Проверка метода запроса
+	if r.Method != http.MethodGet {
+		http.Error(w, "метод не поддерживается", http.StatusMethodNotAllowed)
+		return
+	}
+
 	nowStr := r.URL.Query().Get("now")
 	dateStr := r.URL.Query().Get("date")
 	repeat := r.URL.Query().Get("repeat")
@@ -158,11 +164,11 @@ func nextDateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := NextDate(now, dateStr, repeat)
-
-	w.Header().Set("Content-Type", "text/plain")
 	if err != nil {
-		w.Write([]byte(""))
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+
+	w.Header().Set("Content-Type", "text/plain")
 	w.Write([]byte(result))
 }

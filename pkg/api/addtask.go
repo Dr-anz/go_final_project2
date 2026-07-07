@@ -18,44 +18,57 @@ func writeJSON(w http.ResponseWriter, data any) {
 }
 
 func addTaskHandler(w http.ResponseWriter, r *http.Request) {
+	// Ставим заголовок один раз в самом начале
+	w.Header().Set("Content-Type", "application/json")
+
 	var task db.Task
 	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
 		writeJSON(w, map[string]string{"error": "ошибка десериализации JSON"})
 		return
 	}
 
 	if task.Title == "" {
+		w.WriteHeader(http.StatusBadRequest)
 		writeJSON(w, map[string]string{"error": "не указан заголовок задачи"})
 		return
 	}
 
 	if task.Repeat != "" {
 		parts := strings.Split(strings.TrimSpace(task.Repeat), " ")
+
+		if len(parts) == 0 || parts[0] == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			writeJSON(w, map[string]string{"error": "неверный формат правила повторения"})
+			return
+		}
+
 		rule := parts[0]
 
 		switch rule {
 		case "d":
-			// Для 'd' обязательно должно быть число после пробела
 			if len(parts) != 2 {
+				w.WriteHeader(http.StatusBadRequest)
 				writeJSON(w, map[string]string{"error": "неверный формат правила повторения: для 'd' требуется интервал (например, 'd 5')"})
 				return
 			}
 			_, err := strconv.Atoi(parts[1])
 			if err != nil {
+				w.WriteHeader(http.StatusBadRequest)
 				writeJSON(w, map[string]string{"error": "интервал для 'd' должен быть числом"})
 				return
 			}
 		case "y":
-			// Для 'y' число не обязательно, но если оно есть - оно должно быть корректным
 			if len(parts) > 1 {
 				_, err := strconv.Atoi(parts[1])
 				if err != nil {
+					w.WriteHeader(http.StatusBadRequest)
 					writeJSON(w, map[string]string{"error": "интервал для 'y' должен быть числом"})
 					return
 				}
 			}
 		default:
-			// Сюда попадут "w", "ooops" и любые другие неизвестные правила
+			w.WriteHeader(http.StatusBadRequest)
 			writeJSON(w, map[string]string{"error": "неподдерживаемый тип повторения"})
 			return
 		}
@@ -63,16 +76,20 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	now := time.Now()
 	if err := checkDate(&task, now); err != nil {
-		// Сюда попадают ошибки формата даты (например, 28.01.2024)
+		w.WriteHeader(http.StatusBadRequest)
 		writeJSON(w, map[string]string{"error": err.Error()})
 		return
 	}
 
 	id, err := db.AddTask(&task)
 	if err != nil {
+		// ТОЛЬКО здесь 500 — это проблема сервера/БД, а не клиента
+		w.WriteHeader(http.StatusInternalServerError)
 		writeJSON(w, map[string]string{"error": err.Error()})
 		return
 	}
 
+	// Успех: 201, потому что POST создал новый ресурс
+	w.WriteHeader(http.StatusCreated)
 	writeJSON(w, map[string]string{"id": strconv.FormatInt(id, 10)})
 }

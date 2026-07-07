@@ -11,24 +11,32 @@ import (
 )
 
 func main() {
-	// 1. Инициализация БД
+	// Инициализация БД
 	if err := db.Init("scheduler.db"); err != nil {
-		log.Fatalf("Не удалось инициализировать БД: %v", err)
+		log.Printf("Не удалось инициализировать БД: %v", err)
+		db.Close()
+		os.Exit(1)
 	}
 
-	// 2. Инициализация API (регистрация обработчиков)
+	// Гарантия закрытия БД при любом завершении
+	defer db.Close()
+
+	// Инициализация API (регистрация обработчиков)
 	api.Init()
 
-	// 3. Порт
+	// Порт
 	port := os.Getenv("TODO_PORT")
 	if port == "" {
 		port = "7540"
 	}
 
-	// 4. Статика фронтенда
+	// Статика фронтенда
 	webDir := "./web"
 	if _, err := os.Stat(webDir); os.IsNotExist(err) {
-		log.Fatalf("Папка %s не найдена. Убедись, что фронтенд лежит в этой папке.", webDir)
+		log.Printf("Папка %s не найдена. Убедись, что фронтенд лежит в этой папке.", webDir)
+		// Сначала закрываем БД, потом выходим
+		db.Close()
+		os.Exit(1)
 	}
 
 	fs := http.FileServer(http.Dir(webDir))
@@ -36,5 +44,9 @@ func main() {
 
 	addr := ":" + port
 	fmt.Printf("Сервер запущен на порту %s. Открывай: http://localhost:%s\n", port, port)
-	log.Fatal(http.ListenAndServe(addr, nil))
+
+	if err := http.ListenAndServe(addr, nil); err != nil {
+		log.Printf("Ошибка запуска сервера: %v", err)
+		// defer db.Close() сработает сам при выходе из main
+	}
 }

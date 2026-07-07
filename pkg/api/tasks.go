@@ -17,13 +17,14 @@ type TaskItemResp struct {
 	Repeat  string `json:"repeat"`
 }
 
+const limit = 50
+
 // TasksResp — структура всего ответа: {"tasks": [...]}
 type TasksResp struct {
 	Tasks []TaskItemResp `json:"tasks"`
 }
 
 func tasksHandler(w http.ResponseWriter, r *http.Request) {
-	const limit = 50
 
 	dbTasks, err := db.Tasks(limit)
 	if err != nil {
