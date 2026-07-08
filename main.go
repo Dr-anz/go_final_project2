@@ -14,7 +14,6 @@ func main() {
 	// Инициализация БД
 	if err := db.Init("scheduler.db"); err != nil {
 		log.Printf("Не удалось инициализировать БД: %v", err)
-		db.Close()
 		os.Exit(1)
 	}
 
@@ -34,8 +33,6 @@ func main() {
 	webDir := "./web"
 	if _, err := os.Stat(webDir); os.IsNotExist(err) {
 		log.Printf("Папка %s не найдена. Убедись, что фронтенд лежит в этой папке.", webDir)
-		// Сначала закрываем БД, потом выходим
-		db.Close()
 		os.Exit(1)
 	}
 
@@ -47,6 +44,5 @@ func main() {
 
 	if err := http.ListenAndServe(addr, nil); err != nil {
 		log.Printf("Ошибка запуска сервера: %v", err)
-		// defer db.Close() сработает сам при выходе из main
 	}
 }

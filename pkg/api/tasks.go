@@ -28,6 +28,8 @@ func tasksHandler(w http.ResponseWriter, r *http.Request) {
 
 	dbTasks, err := db.Tasks(limit)
 	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
 		writeJSON(w, map[string]string{"error": err.Error()})
 		return
 	}
